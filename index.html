@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A Little New Year Magic for Mariam</title>
+<meta name="claude:search" content="A dreamy pastel 3D winter fairytale gift site for Mariam. A glowing purple storybook opens with magic petals, visitors write a private New Year message, the book becomes a frosted wrapped gift and flies into a cozy gift room. Only Mariam can read the messages. Purple, lavender, icy blue, soft Pixar-like look.">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,700;1,500&family=Quicksand:wght@400;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+:root{--p1:#21133D;--p2:#43266B;--p3:#7655A8;--lav:#B9A5E8;--ice:#DDF3FF;--sil:#AFC9E8;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box}html,body{height:100%;margin:0;background:var(--p1);color:#fff;font-family:Quicksand,system-ui,sans-serif;overflow:hidden}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+.ui{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:7vh 16px 9vh;text-align:center}
+.ui>*{pointer-events:auto}
+h1{font:700 clamp(30px,6.4vw,64px)/1.02 "Cormorant Garamond",serif;margin:0;background:linear-gradient(180deg,#fff,#d9c8ff 70%,#b9a5e8);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 18px #b9a5e8aa)}
+.sub{font:italic 500 clamp(16px,2.4vw,22px) "Cormorant Garamond",serif;color:var(--ice);margin-top:10px}
+button{font:600 16px Quicksand,sans-serif;color:#fff;border:1px solid rgba(255,255,255,.6);background:linear-gradient(135deg,#9b6fe0,#5b2fa0);padding:15px 32px;border-radius:999px;cursor:pointer;box-shadow:0 0 30px rgba(185,165,232,.7),inset 0 1px 0 #fff6;transition:.25s}
+button:hover{transform:translateY(-2px) scale(1.04);box-shadow:0 0 46px var(--ice)}
+#bOpen{animation:pulse 2.4s infinite}@keyframes pulse{50%{box-shadow:0 0 52px #ddf3ff}}
+button.ghost{background:rgba(255,255,255,.13);box-shadow:none;padding:9px 16px;font-size:14px;backdrop-filter:blur(8px)}
+.hide{display:none!important}
+#page{position:fixed;left:50%;top:50%;transform:translate(-50%,-48%);width:min(600px,94vw);max-height:84vh;overflow:auto;padding:24px;text-align:left;
+ background:linear-gradient(115deg,#fffefe,#efe6ff 48%,#d6c6f5 50%,#f4eeff 52%,#fffefe);color:var(--p1);border-radius:14px 26px 26px 14px;box-shadow:0 0 100px rgba(185,165,232,.95),0 24px 70px #0008;animation:rise 1s ease}
+@keyframes rise{from{opacity:0;transform:translate(-50%,-38%) rotateX(40deg) scale(.9)}}
+#page h2{font:700 30px "Cormorant Garamond",serif;margin:0 0 10px;color:var(--p2)}
+#page label{font-size:13px;font-weight:600;color:var(--p3)}
+#page input[type=text],#page textarea{width:100%;margin:5px 0 12px;padding:11px 13px;border:1px solid var(--lav);border-radius:14px;background:#fff9;font:500 16px Quicksand;color:var(--p1)}
+#page textarea{min-height:125px;resize:vertical}
+.gifts{display:flex;gap:8px;margin:6px 0 12px;flex-wrap:wrap}
+.gifts span{font-size:26px;padding:6px 10px;border-radius:16px;border:2px solid transparent;cursor:pointer;background:#fff7;transition:.2s}
+.gifts span.on{border-color:var(--p3);background:#fff;box-shadow:0 0 18px var(--lav);transform:translateY(-3px)}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px}
+#err{color:#b0245c;font-size:13px;min-height:18px}
+#toast{font:700 clamp(24px,4.8vw,42px) "Cormorant Garamond",serif;text-shadow:0 0 26px var(--lav);position:fixed;left:0;right:0;top:13vh;text-align:center;pointer-events:none;opacity:0;transition:opacity 1s;padding:0 16px}
+#card{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(480px,92vw);padding:28px;background:linear-gradient(160deg,#fffaf0,#f1e8ff);color:var(--p1);border-radius:10px 22px;box-shadow:0 0 90px var(--lav);text-align:center;animation:rise .7s}
+#card .m{white-space:pre-wrap;font:500 21px/1.5 "Cormorant Garamond",serif;max-height:40vh;overflow:auto;margin:14px 0}
+#top{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;display:flex;gap:8px;z-index:5}
+#admin{position:fixed;inset:0;background:rgba(33,19,61,.95);z-index:9;padding:20px;overflow:auto;text-align:left}
+#admin .it{padding:12px;margin:8px 0;border-radius:16px;background:#ffffff14;display:flex;gap:10px;justify-content:space-between;align-items:flex-start}
+#admin input{padding:9px;border-radius:10px;border:1px solid var(--lav);background:#fff2;color:#fff;font:inherit}
+#note{position:fixed;bottom:calc(8px + env(safe-area-inset-bottom,0px));left:0;right:0;text-align:center;font-size:12px;color:var(--sil);pointer-events:none}
+</style></head><body>
+<canvas id="c"></canvas>
+<div id="top"><button class="ghost" id="bAdmin">✦ Mariam</button></div>
+<div class="ui" id="intro"><div><h1>A Little New Year Magic for Mariam</h1><div class="sub">Leave a little piece of happiness for the new year.</div></div><button id="bOpen">Open the Magical Book</button></div>
+<div id="page" class="hide">
+ <h2>Write to Mariam ✦</h2>
+ <label>Your Name</label><input type="text" id="nm" maxlength="40" placeholder="Your name">
+ <label>Your New Year Message for Mariam</label><textarea id="msg" maxlength="1200" placeholder="Write something beautiful that Mariam can remember in the new year..."></textarea>
+ <div class="row"><span id="cnt">0 / 1200</span><label><input type="checkbox" id="anon"> Send anonymously</label></div>
+ <label>Choose a little gift</label><div class="gifts" id="gl"></div>
+ <div id="err"></div><div class="row"><button class="ghost" id="bBack" style="color:#43266B;border-color:#b9a5e8">Close book</button><button id="bSend">Send Your Gift 🎁</button></div>
+</div>
+<div id="toast"></div><div id="note"></div><div id="card" class="hide"></div><div id="admin" class="hide"></div>
+<script>
+const SYM=['⭐','💜','❄️','🌸','🎁'],COLS=[0xb58cf0,0xd8c8ff,0x8f6fe0,0xa9d4ff,0xf0e6ff,0xe59be8];
+const $=id=>document.getElementById(id),W=()=>innerWidth,H=()=>innerHeight;
+const renderer=new THREE.WebGLRenderer({canvas:$('c'),antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+const scene=new THREE.Scene();scene.fog=new THREE.FogExp2(0x4b2a85,.016);
+const cam=new THREE.PerspectiveCamera(46,1,.1,400);
+function rs(){renderer.setSize(W(),H());cam.aspect=W()/H();cam.updateProjectionMatrix()}addEventListener('resize',rs);rs();
+const at=(m,x,y,z)=>{m.position.set(x,y,z);return m};
+function ctex(w,h,f){const c=document.createElement('canvas');c.width=w;c.height=h;f(c.getContext('2d'),w,h);return new THREE.CanvasTexture(c)}
+const DOT=ctex(64,64,(x)=>{const g=x.createRadialGradient(32,32,0,32,32,32);g.addColorStop(0,'#fff');g.addColorStop(.3,'#fffa');g.addColorStop(1,'#fff0');x.fillStyle=g;x.fillRect(0,0,64,64)});
+function glowS(col,s,x,y,z,p,o=1){const m=new THREE.Sprite(new THREE.SpriteMaterial({map:DOT,color:col,transparent:true,blending:THREE.AdditiveBlending,depthWrite:false,opacity:o,fog:false}));m.scale.setScalar(s);m.position.set(x,y,z);(p||scene).add(m);return m}
+function rb(w,h,d,r,mat,x,y,z,p){const b=Math.min(r,w/2-.01,d/2-.01,h/2-.005),s=new THREE.Shape(),a=w/2-b,e=d/2-b;
+ s.moveTo(-a,-e-b);s.lineTo(a,-e-b);s.quadraticCurveTo(a+b,-e-b,a+b,-e);s.lineTo(a+b,e);s.quadraticCurveTo(a+b,e+b,a,e+b);s.lineTo(-a,e+b);s.quadraticCurveTo(-a-b,e+b,-a-b,e);s.lineTo(-a-b,-e);s.quadraticCurveTo(-a-b,-e-b,-a,-e-b);
+ const g=new THREE.ExtrudeGeometry(s,{depth:Math.max(.001,h-2*b),bevelEnabled:true,bevelThickness:b,bevelSize:b*.0,bevelSegments:3,curveSegments:5});g.rotateX(-Math.PI/2);g.center();const m=new THREE.Mesh(g,mat);m.position.set(x,y,z);m.castShadow=m.receiveShadow=true;if(p)p.add(m);return m}
+const PM=(c,o={})=>new THREE.MeshPhysicalMaterial(Object.assign({color:c,roughness:.35,clearcoat:1,clearcoatRoughness:.2},o));
+// SKY
+const sky=new THREE.Mesh(new THREE.SphereGeometry(300,24,16),new THREE.ShaderMaterial({side:THREE.BackSide,depthWrite:false,fog:false,vertexShader:'varying vec3 v;void main(){v=normalize(position);gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec3 v;void main(){float h=clamp(v.y,0.,1.);vec3 a=vec3(.82,.66,.96),b=vec3(.40,.22,.72),c=vec3(.10,.06,.26);vec3 col=mix(a,b,smoothstep(0.,.25,h));col=mix(col,c,smoothstep(.2,.9,h));gl_FragColor=vec4(col,1.);}'}));scene.add(sky);
+const sg0=new Float32Array(900);for(let i=0;i<300;i++){const a=Math.random()*6.28,e=.15+Math.random()*1.3;sg0[i*3]=Math.cos(a)*Math.cos(e)*280;sg0[i*3+1]=Math.sin(e)*280;sg0[i*3+2]=Math.sin(a)*Math.cos(e)*280}
+const stg=new THREE.BufferGeometry();stg.setAttribute('position',new THREE.BufferAttribute(sg0,3));scene.add(new THREE.Points(stg,new THREE.PointsMaterial({color:0xffffff,size:2.2,sizeAttenuation:false,fog:false,transparent:true,opacity:.85})));
+glowS(0xfff4ff,90,60,70,-190,null,.95);glowS(0xffffff,26,60,70,-190);
+const aur=new THREE.Mesh(new THREE.PlaneGeometry(260,50,1,1),new THREE.ShaderMaterial({transparent:true,depthWrite:false,fog:false,blending:THREE.AdditiveBlending,uniforms:{t:{value:0}},vertexShader:'varying vec2 u;void main(){u=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',fragmentShader:'varying vec2 u;uniform float t;void main(){float w=sin(u.x*9.+t*.5)*.5+.5+sin(u.x*17.-t*.3)*.25;float m=smoothstep(0.,.5,u.y)*smoothstep(1.,.45,u.y)*w*.5;vec3 c=mix(vec3(.55,.9,1.),vec3(.8,.5,1.),u.x+sin(t*.2)*.2);gl_FragColor=vec4(c*m,m);}'}));aur.position.set(0,70,-170);scene.add(aur);
+// LIGHTS
+scene.add(new THREE.HemisphereLight(0xd8c8ff,0x43266B,.95));
+const dl=new THREE.DirectionalLight(0xe8f4ff,1.1);dl.position.set(8,14,9);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);dl.shadow.camera.left=-10;dl.shadow.camera.right=10;dl.shadow.camera.top=10;dl.shadow.camera.bottom=-10;dl.shadow.radius=4;scene.add(dl);
+const glow=new THREE.PointLight(0xd890ff,0,16);glow.position.set(0,2,0);scene.add(glow);
+// GROUND & HILLS
+const snowM=new THREE.MeshStandardMaterial({color:0xf1eaff,roughness:.85});
+const gr=new THREE.Mesh(new THREE.PlaneGeometry(400,400),snowM);gr.rotation.x=-Math.PI/2;gr.position.y=-.05;gr.receiveShadow=true;scene.add(gr);
+for(let i=0;i<14;i++){const h=new THREE.Mesh(new THREE.SphereGeometry(1,24,12),snowM);const a=-1.2+i*.22+Math.random()*.1,r=45+Math.random()*30;h.scale.set(14+Math.random()*10,2+Math.random()*4,10+Math.random()*8);h.position.set(Math.sin(a)*r*1.4,-.6,-Math.cos(a)*r-10);scene.add(h)}
+// PLATFORM
+const plat=new THREE.Group();scene.add(plat);
+{const pl=new THREE.Mesh(new THREE.CylinderGeometry(3.4,3.7,.4,48),PM(0xe6dcff,{roughness:.25}));pl.receiveShadow=pl.castShadow=true;plat.add(pl)}
+const ring=new THREE.Mesh(new THREE.RingGeometry(2.6,2.75,64),new THREE.MeshBasicMaterial({color:0xc9a8ff,side:THREE.DoubleSide,transparent:true,opacity:.9,blending:THREE.AdditiveBlending}));ring.rotation.x=-Math.PI/2;ring.position.y=.22;plat.add(ring);
+const ring2=ring.clone();ring2.scale.setScalar(.7);plat.add(ring2);
+// TREES
+const leaf=new THREE.MeshStandardMaterial({color:0x6a43b0,roughness:.9,emissive:0x1d0f40}),capM=new THREE.MeshStandardMaterial({color:0xffffff,roughness:.9});
+function tree(x,z,s){const g=new THREE.Group();for(let i=0;i<4;i++){const r=1.6-i*.33,c=new THREE.Mesh(new THREE.ConeGeometry(r,1.5,14),leaf);c.position.y=1.2+i*.9;c.castShadow=true;g.add(c);const sn=new THREE.Mesh(new THREE.SphereGeometry(r*.55,12,8),capM);sn.scale.set(1,.45,1);sn.position.y=1.75+i*.9;g.add(sn);
+ for(let k=0;k<4;k++){const a=Math.random()*6.28,rr=r*.8*(Math.random()*.3+.7);glowS(k%2?0xc9a8ff:0xbfe6ff,.45,Math.cos(a)*rr,.9+i*.9,Math.sin(a)*rr,g,.9)}}
+ glowS(0xffffff,1.3,0,4.9,0,g);g.position.set(x,0,z);g.scale.setScalar(s);scene.add(g)}
+for(let i=0;i<18;i++){const a=i/18*6.28+Math.random()*.3,r=11+Math.random()*9;tree(Math.cos(a)*r,Math.sin(a)*r-3,.9+Math.random()*.9)}
+// GIFT
+function makeGift(col){const g=new THREE.Group(),m=PM(col,{roughness:.22,emissive:col,emissiveIntensity:.08}),r=PM(0xf4f7ff,{metalness:.9,roughness:.15});
+ rb(.8,.7,.8,.09,m,0,.35,0,g);rb(.9,.18,.9,.08,m,0,.78,0,g);rb(.12,.74,.82,.03,r,0,.37,0,g);rb(.82,.74,.12,.03,r,0,.37,0,g);rb(.14,.2,.92,.03,r,0,.78,0,g);rb(.92,.2,.14,.03,r,0,.78,0,g);
+ for(const s of[-1,1]){const b=new THREE.Mesh(new THREE.TorusGeometry(.14,.05,10,20),r);b.position.set(s*.15,1,0);b.rotation.set(s*.5,Math.PI/2,0);g.add(b)}
+ g.add(at(new THREE.Mesh(new THREE.SphereGeometry(.07,10,8),r),0,.97,0));g.add(at(new THREE.Mesh(new THREE.OctahedronGeometry(.1),PM(0xffffff,{emissive:0xddf3ff,emissiveIntensity:.8})),0,1.2,0));return g}
+for(let i=0;i<6;i++){const g=makeGift(COLS[i%6]),a=2.4+i*.85;g.position.set(Math.cos(a)*5.2,-.05,Math.sin(a)*3.4+1.5);g.scale.setScalar(.8+Math.random()*.7);g.rotation.y=Math.random()*6;scene.add(g)}
+for(let i=0;i<7;i++){const b=new THREE.Mesh(new THREE.SphereGeometry(.28,20,14),PM(COLS[i%6],{roughness:.1,metalness:.3}));const a=.2+i*.7;b.position.set(Math.cos(a)*5.8,.25,Math.sin(a)*4+1);b.castShadow=true;scene.add(b)}
+// SNOW
+const N=innerWidth<700?1100:2400,sp=new Float32Array(N*3);
+for(let i=0;i<N;i++){let x,z;do{x=(Math.random()-.5)*70;z=-45+Math.random()*60}while(Math.abs(x)<8.5&&z<-24&&z>-36);sp[i*3]=x;sp[i*3+1]=Math.random()*16;sp[i*3+2]=z}
+const sg=new THREE.BufferGeometry();sg.setAttribute('position',new THREE.BufferAttribute(sp,3));
+scene.add(new THREE.Points(sg,new THREE.PointsMaterial({map:DOT,size:.28,transparent:true,depthWrite:false,color:0xffffff,opacity:.95})));
+// lanterns
+const lan=[];for(let i=0;i<9;i++){const l=glowS(i%2?0xffd6f6:0xcfe9ff,1.1,0,0,0,null,.9);l.userData={a:Math.random()*6.28,r:5+Math.random()*7,y:1.5+Math.random()*4,s:.2+Math.random()*.3};lan.push(l)}
+// BOOK
+const book=new THREE.Group();book.position.y=.2;scene.add(book);
+const cov=PM(0x9a4ff0,{roughness:.28,clearcoatRoughness:.1,emissive:0x2a0a60,emissiveIntensity:.35}),sil=PM(0xe6eefc,{metalness:1,roughness:.18});
+function pgeo(L,Wd,bend,dir){const g=new THREE.PlaneGeometry(L,Wd,18,1);g.rotateX(-Math.PI/2);const p=g.attributes.position;for(let i=0;i<p.count;i++){const x=p.getX(i)+L/2;p.setX(i,x*dir);p.setY(i,Math.sin(x/L*Math.PI)*bend+Math.pow(x/L,3)*bend*.5)}g.computeVertexNormals();return g}
+const pm=[0xfff8ff,0xf6eeff,0xefe4ff,0xe7dbfb].map(c=>new THREE.MeshStandardMaterial({color:c,roughness:.65,side:THREE.DoubleSide,emissive:0x8844cc,emissiveIntensity:.0}));
+const right=new THREE.Group(),left=new THREE.Group(),flip=new THREE.Group();book.add(right,left,flip);
+rb(2.15,.14,2.95,.14,cov,1.05,.07,0,right);for(let k=0;k<4;k++){const m=new THREE.Mesh(pgeo(1.95,2.65,.1+k*.02,1),pm[k]);m.position.set(.1,.17+k*.06,0);m.castShadow=true;right.add(m)}
+left.position.set(0,.38,0);rb(2.15,.14,2.95,.14,cov,-1.05,-.3,0,left);for(let k=0;k<4;k++){const m=new THREE.Mesh(pgeo(1.95,2.65,.1+k*.02,-1),pm[k]);m.position.set(-.1,-.03-k*.06,0);m.scale.y=-1;left.add(m)}
+const star=new THREE.Mesh(new THREE.OctahedronGeometry(.42),sil);star.scale.set(1,.16,1);star.position.set(-1.05,-.4,0);left.add(star);
+const emb=new THREE.Mesh(new THREE.RingGeometry(.68,.74,48),sil);emb.rotation.x=Math.PI/2;emb.position.set(-1.05,-.385,0);left.add(emb);
+const emb2=emb.clone();emb2.scale.setScalar(1.55);left.add(emb2);
+flip.position.set(0,.38,0);flip.add(at(new THREE.Mesh(pgeo(1.95,2.65,.2,-1),pm[0]),-.1,-.02,0));
+rb(.55,.78,2.95,.2,cov,0,.36,0,book);
+const bglow=glowS(0xe090ff,0,0,1.4,0,book,.0);
+// petals
+const petals=new THREE.Group();petals.position.y=.7;book.add(petals);const pet=[];
+for(let i=0;i<7;i++){const m=new THREE.Mesh(new THREE.TorusGeometry(1.1,.2,10,28,Math.PI*.75),new THREE.MeshBasicMaterial({color:i%2?0xe05cf5:0xc07cff,transparent:true,opacity:.72,blending:THREE.AdditiveBlending,depthWrite:false}));m.scale.set(1,1,.35);const a=(i-3)*.42;m.rotation.set(0,a,-.5+Math.abs(i-3)*.12);m.position.set(Math.sin(a)*.1,1.1-Math.abs(i-3)*.12,0);m.userData.a=a;petals.add(m);pet.push(m)}
+const spk=new THREE.Points(new THREE.BufferGeometry(),new THREE.PointsMaterial({map:DOT,size:.4,transparent:true,depthWrite:false,color:0xe8b8ff,blending:THREE.AdditiveBlending}));scene.add(spk);
+let sparks=[];function burst(p,n){for(let i=0;i<n;i++)sparks.push({p:p.clone(),v:new THREE.Vector3((Math.random()-.5)*3,Math.random()*3,(Math.random()-.5)*3),l:1})}
+let open=0;function setBook(t){open=t;left.rotation.z=-Math.PI*(1-t);const f=Math.min(1,Math.max(0,t*1.5-.25));flip.rotation.z=-Math.PI*(1-f);flip.visible=t>.02&&f<.98;glow.intensity=t*5;bglow.scale.setScalar(t*5.5);bglow.material.opacity=t*.8;petals.scale.setScalar(.01+t*t);petals.visible=t>.05;pm.forEach(m=>m.emissiveIntensity=t*.22)}setBook(0);
+// ROOM
+const room=new THREE.Group();room.position.set(0,0,-30);scene.add(room);
+const wall=new THREE.MeshStandardMaterial({color:0x5a3490,roughness:.9,side:THREE.DoubleSide}),wood=PM(0x7a4a8a,{roughness:.5,clearcoat:.4}),trim=PM(0xe9dcff,{roughness:.4});
+rb(17,.3,11,.1,PM(0x3a2068,{roughness:.5}),0,0,0,room);
+rb(17,9.5,.4,.05,wall,0,4.8,-5.4,room);rb(.4,9.5,11,.05,wall,-8.6,4.8,0,room);rb(.4,9.5,11,.05,wall,8.6,4.8,0,room);rb(17,.4,11,.05,wall,0,9.6,0,room);
+const rug=new THREE.Mesh(new THREE.CircleGeometry(4.2,48),new THREE.MeshStandardMaterial({map:ctex(256,256,(x,w,h)=>{const g=x.createRadialGradient(128,128,10,128,128,128);g.addColorStop(0,'#f6eaff');g.addColorStop(.5,'#b78be8');g.addColorStop(.8,'#7a4fc0');g.addColorStop(1,'#e8d9ff');x.fillStyle=g;x.fillRect(0,0,256,256);x.strokeStyle='#fff9';for(let i=1;i<6;i++){x.beginPath();x.arc(128,128,i*20,0,6.3);x.stroke()}}),roughness:1}));rug.rotation.x=-Math.PI/2;rug.position.set(0,.17,1.5);room.add(rug);
+const winT=ctex(256,400,(x,w,h)=>{const g=x.createLinearGradient(0,0,0,h);g.addColorStop(0,'#2b1b5c');g.addColorStop(1,'#d8c4ff');x.fillStyle=g;x.fillRect(0,0,w,h);for(let i=0;i<70;i++){x.fillStyle='#fff';x.globalAlpha=Math.random();x.fillRect(Math.random()*w,Math.random()*h*.7,2,2)}x.globalAlpha=1;x.fillStyle='#fff';x.beginPath();x.arc(170,80,26,0,6.3);x.fill();x.fillStyle='#fffffff0';x.fillRect(0,h*.78,w,h);for(let i=0;i<7;i++){x.fillStyle='#4a2f86';const X=i*40+10;x.beginPath();x.moveTo(X,h*.8);x.lineTo(X+20,h*.45+i%3*20);x.lineTo(X+40,h*.8);x.fill()}});
+for(const s of[-1,1]){const wn=new THREE.Mesh(new THREE.PlaneGeometry(3.4,5),new THREE.MeshBasicMaterial({map:winT}));wn.position.set(s*8.35,5,-.5);wn.rotation.y=-s*Math.PI/2;room.add(wn);
+ rb(.3,5.4,.3,.05,trim,s*8.3,5,-2.3,room);rb(.3,5.4,.3,.05,trim,s*8.3,5,1.3,room);rb(.3,.3,3.9,.05,trim,s*8.3,7.8,-.5,room);rb(.3,.25,3.9,.05,trim,s*8.3,2.3,-.5,room);rb(.3,5,.12,.03,trim,s*8.3,5,-.5,room);
+ rb(.5,6.8,1,.2,PM(0xb5428c,{roughness:.8,clearcoat:0}),s*8.1,5.2,-3.1,room);rb(.5,6.8,1,.2,PM(0xb5428c,{roughness:.8,clearcoat:0}),s*8.1,5.2,2.1,room);glowS(0xcfe4ff,6,s*7.2,5,-.5,room,.35)}
+// cabinet + shelves
+rb(11.6,7.6,1.1,.15,wood,0,3.9,-4.7,room);const SL=[];
+for(let r=0;r<3;r++){rb(10.8,.2,.95,.05,PM(0xcdb6f5),0,1.2+r*2.2,-4.25,room);for(let c=0;c<6;c++)SL.push(new THREE.Vector3(-4.25+c*1.7,1.3+r*2.2,-4.2))}
+rb(.3,7,1.1,.1,wood,-5.7,3.9,-4.3,room);rb(.3,7,1.1,.1,wood,5.7,3.9,-4.3,room);rb(11.8,.35,1.2,.1,trim,0,7.75,-4.3,room);
+for(let i=0;i<19;i++)glowS(i%2?0xffd9f7:0xd9f0ff,.5,-8+i*.9,8.7-Math.sin(i/18*Math.PI)*.7,-5,room,1);
+// room tree
+const rt=new THREE.Group();for(let i=0;i<4;i++){const c=new THREE.Mesh(new THREE.ConeGeometry(1.3-i*.28,1.3,14),leaf);c.position.y=1.2+i*.85;rt.add(c);for(let k=0;k<5;k++){const a=Math.random()*6.28,r=(1.1-i*.25);glowS(k%2?0xffc2f2:0xc2e4ff,.4,Math.cos(a)*r,.9+i*.85,Math.sin(a)*r,rt)}}glowS(0xffffff,1.5,0,4.7,0,rt);rt.position.set(6.2,.15,3);room.add(rt);
+const rl=new THREE.PointLight(0xe0b8ff,2.6,24);rl.position.set(0,7,1);room.add(rl);const rl2=new THREE.PointLight(0xaed8ff,1.6,16);rl2.position.set(0,3,5);room.add(rl2);
+// STATE
+const hit=[];let items=[],mine=[],dbItems=[],mode='intro',own=false,uid=null,db=null,usr=null,mod={};
+function rebuild(){hit.forEach(m=>room.remove(m));hit.length=0;const seen={};items=[...dbItems,...mine].filter(x=>!seen[x.id]&&!(mod[x.id]||{}).hidden&&(seen[x.id]=1)).sort((a,b)=>(a.t||0)-(b.t||0));
+ items.slice(0,SL.length).forEach((it,i)=>{let h=0;for(const ch of it.id)h=(h*31+ch.charCodeAt(0))>>>0;const g=makeGift(COLS[h%COLS.length]);g.position.copy(SL[i]);g.rotation.y=(h%7-3)*.12;g.scale.setScalar(.9);g.userData.id=it.id;room.add(g);hit.push(g)});
+ $('note').textContent=own?items.length+' gift'+(items.length==1?'':'s')+' for Mariam':(items.length?'Your gift is waiting for Mariam ✦':'')}
+// CAMERA
+const look=new THREE.Vector3(0,1,0);let mx=0,my=0;
+const CBOOK=[new THREE.Vector3(0,3.4,9.4),new THREE.Vector3(0,1.1,0)],COPEN=[new THREE.Vector3(0,6.6,4.6),new THREE.Vector3(0,.6,.3)],CROOM=[new THREE.Vector3(0,4.8,-18.5),new THREE.Vector3(0,4,-33)];
+cam.position.copy(CBOOK[0]);const tgtPos=CBOOK[0].clone(),tgtLook=CBOOK[1].clone();
+const ease=t=>t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+function tween(ms,fn){return new Promise(res=>{const s=performance.now();(function f(n){const t=Math.min(1,(n-s)/ms);fn(ease(t),t);t<1?requestAnimationFrame(f):res()})(s)})}
+function camTo(p,l,ms){const p0=tgtPos.clone(),l0=tgtLook.clone();return tween(ms,t=>{tgtPos.lerpVectors(p0,p,t);tgtLook.lerpVectors(l0,l,t)})}
+const clock=new THREE.Clock();
+(function loop(){requestAnimationFrame(loop);const dt=Math.min(clock.getDelta(),.05),t=clock.elapsedTime;
+ const a=sg.attributes.position;for(let i=0;i<N;i++){let y=a.array[i*3+1]-dt*(.7+(i%5)*.15);a.array[i*3]+=Math.sin(t+i)*.004;if(y<0)y=16;a.array[i*3+1]=y}a.needsUpdate=true;
+ if(mode=='intro'||mode=='write'||mode=='opening'){book.rotation.y+=((mx*.4)-book.rotation.y)*.05;book.rotation.x+=((my*.12)-book.rotation.x)*.05;book.position.y=.2+(mode=='intro'?Math.sin(t*1.4)*.1:0)}
+ ring.rotation.z=t*.3;ring2.rotation.z=-t*.5;aur.material.uniforms.t.value=t;
+ pet.forEach((m,i)=>{m.rotation.x=Math.sin(t*1.6+i)*.12;m.position.y=1.1-Math.abs(i-3)*.12+Math.sin(t*2+i)*.08});
+ lan.forEach(l=>{const u=l.userData;l.position.set(Math.cos(u.a+t*u.s*.3)*u.r,u.y+Math.sin(t+u.a)*.4,Math.sin(u.a+t*u.s*.3)*u.r-3);l.material.opacity=.6+Math.sin(t*3+u.a)*.3});
+ for(const s of sparks){s.p.addScaledVector(s.v,dt);s.v.y-=dt*.8;s.l-=dt*.6}sparks=sparks.filter(s=>s.l>0);
+ if(open>.9&&mode=='write'&&Math.random()<.6)sparks.push({p:new THREE.Vector3((Math.random()-.5)*3,.9,(Math.random()-.5)*2),v:new THREE.Vector3((Math.random()-.5)*.4,.8+Math.random(),0),l:1});
+ spk.geometry.setFromPoints(sparks.map(s=>s.p));
+ cam.position.lerp(tgtPos.clone().add(new THREE.Vector3(mx*.5,-my*.25,0)),.08);look.lerp(tgtLook,.1);cam.lookAt(look);
+ hit.forEach((g,i)=>g.position.y=SL[i].y+Math.sin(t*1.5+i)*.03);
+ renderer.render(scene,cam)})();
+addEventListener('pointermove',e=>{mx=e.clientX/W()*2-1;my=e.clientY/H()*2-1});
+// FLOW
+let sym=4,cfg={anon:true,open:'',close:''};
+$('gl').innerHTML=SYM.map((s,i)=>`<span data-i="${i}" class="${i==sym?'on':''}">${s}</span>`).join('');
+$('gl').onclick=e=>{const i=e.target.dataset.i;if(i==null)return;sym=+i;[...$('gl').children].forEach((c,j)=>c.classList.toggle('on',j==sym))};
+$('msg').oninput=()=>$('cnt').textContent=$('msg').value.length+' / 1200';
+function toast(s,ms=3500){const t=$('toast');t.textContent=s;t.style.opacity=1;setTimeout(()=>t.style.opacity=0,ms)}
+async function openBook(){if(mode!='intro')return;mode='opening';$('intro').classList.add('hide');$('anon').parentElement.classList.toggle('hide',!cfg.anon);
+ const o=camTo(COPEN[0],COPEN[1],2800);await tween(2400,t=>setBook(t));burst(new THREE.Vector3(0,1,0),100);await o;mode='write';$('page').classList.remove('hide')}
+$('bOpen').onclick=openBook;
+$('c').addEventListener('click',e=>{if(mode=='intro')openBook();else if(mode=='room'){const r=new THREE.Raycaster();r.setFromCamera(new THREE.Vector2(e.clientX/W()*2-1,-(e.clientY/H())*2+1),cam);const h=r.intersectObjects(hit,true)[0];if(h){let o=h.object;while(!o.userData.id)o=o.parent;showCard(o.userData.id,o)}}});
+$('bBack').onclick=async()=>{if(mode!='write')return;mode='opening';$('page').classList.add('hide');camTo(...CBOOK,2000);await tween(1800,t=>setBook(1-t));mode='intro';$('intro').classList.remove('hide')};
+function cooldownOK(){try{return Date.now()-(+localStorage.getItem('mm_last')||0)>30000}catch(e){return true}}
+$('bSend').onclick=async()=>{
+ const anon=$('anon').checked&&cfg.anon,name=anon?'Anonymous':$('nm').value.trim(),msg=$('msg').value.trim();
+ if(cfg.open&&Date.now()<new Date(cfg.open))return $('err').textContent='Mariam’s world isn’t open yet ✦';
+ if(cfg.close&&Date.now()>new Date(cfg.close))return $('err').textContent='This magical window has closed ✦';
+ if(!name||name.length>40)return $('err').textContent='Please add your name (or send anonymously).';
+ if(msg.length<3||msg.length>1200)return $('err').textContent='Please write a message (3–1200 characters).';
+ if(!cooldownOK())return $('err').textContent='Please wait a little before sending another gift.';
+ $('err').textContent='';mode='send';$('page').classList.add('hide');toast('Wrapping your little piece of magic…',2600);
+ const id=(crypto.randomUUID?crypto.randomUUID():String(Math.random()).slice(2)),rec={id,name,msg,sym,t:Date.now()};
+ let saved=false;if(sb){const{error}=await sb.from('gifts').insert({id,name,msg,sym});saved=!error;if(error)console.error(error)}
+ try{localStorage.setItem('mm_last',Date.now())}catch(e){}
+ await tween(1800,t=>setBook(1-t));burst(new THREE.Vector3(0,1,0),70);
+ book.visible=false;let h=0;for(const ch of id)h=(h*31+ch.charCodeAt(0))>>>0;
+ const g=makeGift(COLS[h%COLS.length]);g.scale.setScalar(2.4);g.position.set(0,.4,0);scene.add(g);glowS(0xffffff,0,0,0,0,g);
+ await tween(1600,t=>{g.scale.setScalar(2.4+Math.sin(t*3.1)*.12);g.position.y=.4+t*2.4;g.rotation.y=t*6.28});burst(g.position,90);
+ mode='fly';camTo(...CROOM,3400);const slot=SL[Math.min(items.length,SL.length-1)],dst=slot.clone().add(room.position),p0=g.position.clone(),ctl=new THREE.Vector3(0,10,-14);
+ await tween(3400,t=>{const a=p0.clone().multiplyScalar((1-t)*(1-t)).addScaledVector(ctl,2*t*(1-t)).addScaledVector(dst,t*t);g.position.copy(a);g.rotation.y+=.1;g.scale.setScalar(2.4-1.5*t);for(let k=0;k<2;k++)sparks.push({p:a.clone(),v:new THREE.Vector3((Math.random()-.5),(Math.random()-.5),(Math.random()-.5)),l:1})});
+ scene.remove(g);burst(dst.clone().add(new THREE.Vector3(0,.6,0)),120);mine.push(rec);rebuild();mode='room';
+ toast('Your little piece of magic has reached Mariam!',5000);if(!saved)$('note').textContent+=' · (kept on this device only)';
+ $('top').insertAdjacentHTML('beforeend','<button class="ghost" id="bAgain">Write another ✦</button>');$('bAgain').onclick=again};
+async function again(){$('bAgain')?.remove();mode='opening';book.visible=true;setBook(0);$('msg').value='';$('cnt').textContent='0 / 1200';await camTo(...CBOOK,2500);mode='intro';$('intro').classList.remove('hide')}
+function showCard(id,obj){const it=items.find(x=>x.id==id);if(!it)return;burst(obj.position.clone().add(room.position).add(new THREE.Vector3(0,.8,0)),50);
+ const c=$('card');c.classList.remove('hide');c.textContent='';const mk=(t,s)=>{const e=document.createElement(t);e.textContent=s;c.appendChild(e);return e};
+ mk('div',SYM[it.sym]||'🎁').style.fontSize='44px';mk('b','From '+it.name);mk('div',it.msg).className='m';
+ if(own&&sb&&session){const q=dbItems.find(x=>x.id==id);if(q&&!q.read){q.read=true;sb.from('gifts').update({read:true}).eq('id',id).then(()=>{})}}
+ mk('button','Close').onclick=()=>c.classList.add('hide')}
+// BACKEND (Supabase) — paste your two public values here
+const SUPABASE_URL='PASTE_PROJECT_URL',SUPABASE_KEY='PASTE_ANON_KEY';
+let sb=null,session=null;try{if(!SUPABASE_URL.startsWith('PASTE'))sb=supabase.createClient(SUPABASE_URL,SUPABASE_KEY)}catch(e){console.error(e)}
+const DT=`font:700 38px 'Cormorant Garamond',serif;color:#fff;margin:0 0 10px`;
+async function loadGifts(){if(!sb||!session)return;const{data}=await sb.from('gifts').select('*').order('created_at',{ascending:false});dbItems=(data||[]).map(x=>({id:x.id,name:x.name,msg:x.msg,sym:x.sym,t:Date.parse(x.created_at),read:x.read}));own=true;if(mode!='fly')rebuild();window.__redraw&&window.__redraw()}
+function showLogin(){const A=$('admin');A.classList.remove('hide');A.innerHTML=`<div style="max-width:380px;margin:12vh auto;text-align:center"><div style="${DT}">Mariam’s door ✦</div><input id="le" type="email" autocomplete="username" placeholder="Username (email)" style="width:100%;margin:6px 0"><input id="lp" type="password" autocomplete="current-password" placeholder="Password" style="width:100%;margin:6px 0"><div id="lerr" style="color:#ffb3d1;min-height:22px"></div><button id="lgo">Enter</button> <button class="ghost" id="lx">Cancel</button></div>`;
+ $('lx').onclick=()=>A.classList.add('hide');
+ const go=async()=>{if(!sb)return $('lerr').textContent='Not connected yet.';$('lerr').textContent='';const{data,error}=await sb.auth.signInWithPassword({email:$('le').value.trim(),password:$('lp').value});if(error)return $('lerr').textContent='Wrong username or password.';session=data.session;await loadGifts();openAdmin(true)};
+ $('lgo').onclick=go;$('lp').onkeydown=e=>{if(e.key=='Enter')go()}}
+function openAdmin(first){const A=$('admin');A.classList.remove('hide');const draw=(q='')=>{const L=dbItems.filter(x=>!q||(x.name||'').toLowerCase().includes(q.toLowerCase()));
+ A.innerHTML=`<div style="${DT}">${first?'Welcome, Mariam ✦':'Mariam’s inbox ✦'}</div>
+ <div class="it" style="display:block"><b>Change your password</b>${first?' — you can set your own now':''}<br><input id="np" type="password" autocomplete="new-password" placeholder="New password (8+ characters)"> <input id="np2" type="password" autocomplete="new-password" placeholder="Repeat it"> <button class="ghost" id="npb">Change</button> <span id="npm"></span></div>
+ <p>Total gifts: <b>${dbItems.length}</b> · Unread: <b>${dbItems.filter(x=>!x.read).length}</b> · ${SYM.map((s,i)=>s+' '+dbItems.filter(x=>x.sym==i).length).join('  ')}</p>
+ <p><label><input type="checkbox" id="aa" ${cfg.anon?'checked':''}> Allow anonymous</label> &nbsp; Opens <input type="datetime-local" id="ao" value="${cfg.open||''}"> Closes <input type="datetime-local" id="ac" value="${cfg.close||''}"> <button class="ghost" id="as">Save</button></p>
+ <p><input id="aq" placeholder="Search by sender" value="${q.replace(/[^\w\s\u0600-\u06FF]/g,'')}"> <button class="ghost" id="ax">Close</button> <button class="ghost" id="lo">Log out</button></p><div id="al"></div>`;
+ L.forEach(x=>{const d=document.createElement('div');d.className='it';const s=document.createElement('div');s.textContent=(SYM[x.sym]||'🎁')+' '+x.name+(x.read?'':'  • new');const m=document.createElement('div');m.textContent=x.msg;m.style.cssText='white-space:pre-wrap;opacity:.85;margin-top:6px';s.appendChild(m);
+  const bs=document.createElement('div');bs.style.cssText='display:flex;gap:6px';const r=document.createElement('button');r.className='ghost';r.textContent=x.read?'Unread':'Mark read';r.onclick=async()=>{await sb.from('gifts').update({read:!x.read}).eq('id',x.id);loadGifts()};const dd=document.createElement('button');dd.className='ghost';dd.textContent='Delete';dd.onclick=async()=>{if(dd.textContent=='Delete')dd.textContent='Sure?';else{await sb.from('gifts').delete().eq('id',x.id);loadGifts()}};bs.append(r,dd);d.append(s,bs);$('al').appendChild(d)});
+ $('aq').oninput=e=>{draw(e.target.value);const q=$('aq');q.focus();q.setSelectionRange(99,99)};$('ax').onclick=()=>A.classList.add('hide');
+ $('lo').onclick=async()=>{await sb.auth.signOut();session=null;own=false;dbItems=[];rebuild();A.classList.add('hide')};
+ $('npb').onclick=async()=>{const a=$('np').value,b=$('np2').value,m=$('npm');if(a.length<8)return m.textContent=' At least 8 characters.';if(a!=b)return m.textContent=' The two passwords don’t match.';const{error}=await sb.auth.updateUser({password:a});m.textContent=error?' Couldn’t change it: '+error.message:' Password changed ✓';if(!error){$('np').value=$('np2').value=''}};
+ $('as').onclick=async()=>{const iso=v=>v?new Date(v).toISOString():null;const{error}=await sb.from('config').update({anon_allowed:$('aa').checked,open_at:iso($('ao').value),close_at:iso($('ac').value)}).eq('id',1);if(!error){cfg.anon=$('aa').checked;toast('Saved ✦',1500)}}};draw();window.__redraw=()=>!A.classList.contains('hide')&&$('aq')&&draw($('aq').value||'')}
+$('bAdmin').onclick=()=>session?openAdmin(false):showLogin();
+(async()=>{if(!sb){$('note').textContent='Preview mode — add your Supabase values to save gifts';return}
+ try{const{data}=await sb.from('config').select('*').eq('id',1).single();if(data){cfg.anon=data.anon_allowed;cfg.open=data.open_at?data.open_at.slice(0,16):'';cfg.close=data.close_at?data.close_at.slice(0,16):''}}catch(e){}
+ try{const{data}=await sb.auth.getSession();session=data.session;if(session){await loadGifts();setInterval(loadGifts,30000)}}catch(e){}})();
+rebuild();
+</script></body></html>
